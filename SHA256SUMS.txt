@@ -1,0 +1,4 @@
+9db86dae19f9c79819e4015d6b90551d83ba889db02e9a860e17a33498b0d2b1  Turnip-Gale-722-v1.0-Collection.zip
+6e82c7ac18f1a1149ddcdc16edb326b8dada3970244a7269b325e135a922c7c3  Turnip-Gale-722-v1.0-Pro.zip
+fadf4bd3fc3ef52660c71f2ea3ba7b6a00867d241e4d0a8cee768cfaddcbeee1  Turnip-Gale-722-v1.0-ProMax.zip
+e4288a372b5280797e0f4696603cecbabd5071907323905124be9f331a1162f9  Turnip-Gale-722-v1.0.zip
