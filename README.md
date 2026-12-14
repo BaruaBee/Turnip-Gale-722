@@ -1,4 +1,4 @@
-# Turnip Gale 722 · 疾风 v1.0
+# Turnip Gale 722 · v1.0
 
 **Adreno 722 · Android ARM64 · API 29+ · KGSL**
 
