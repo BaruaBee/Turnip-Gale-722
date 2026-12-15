@@ -1,22 +1,36 @@
-# Turnip Gale 722 · v1.0
+# Turnip Gale 722 · v1.1
 
 **Adreno 722 · Android ARM64 · API 29+ · KGSL**
 
-基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-007 的非官方 Vulkan 驱动，供支持自定义驱动的 Android 应用使用。
+Gale 722 v1.1 基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-008，供支持自定义 Vulkan 驱动的 Android 应用使用。安装时无需更改系统文件。
 
-[下载三版合集](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.0/Turnip-Gale-722-v1.0-Collection.zip) · [SHA-256 校验值](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.0/SHA256SUMS.txt)
+[下载双版合集](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1-Collection.zip) · [SHA-256 校验值](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/SHA256SUMS.txt)
 
-| 单版下载 | 使用建议 | 启动日志标识 |
+| 版本 | 适用场景 | 启动日志标识 |
 | --- | --- | --- |
-| [Turnip Gale 722](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.0/Turnip-Gale-722-v1.0.zip) | 优先保留画面细节，沿用应用指定的着色率。 | `git-ax007-g20` |
-| [Turnip Gale 722 Pro](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.0/Turnip-Gale-722-v1.0-Pro.zip) | 日常游戏推荐。部分绘制使用 2×1 可变着色率，局部细节可能减少。 | `git-ax007-g20x` |
-| [Turnip Gale 722 ProMax](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.0/Turnip-Gale-722-v1.0-ProMax.zip) | 实验版。沿用 Pro 的着色策略，优先使用 SYSMEM，优化小批量提交，向内核请求图形队列最高性能档。可能增加功耗与发热。 | `git-ax07-g20xt` |
+| [Turnip Gale 722 v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1.zip) | 标准版，沿用应用指定的着色率。重视画面细节或首次安装时建议选这一版。 | `git-ax08-g212` |
+| [Turnip Gale 722 Pro v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1-Pro.zip) | 仅在符合条件的绘制上启用 2×1 可变着色率。部分场景可减少片段着色工作，细线和发丝可能变软。 | `git-ax08-g212x` |
 
-## 相比上游改进了什么
+## v1.1 更新
 
-三个版本都针对 Adreno 722 调整了着色器编译、片上存储分配和渲染命令。驱动根据芯片、附件格式和绘制状态选择优化路径，无需游戏 ID 白名单。安装包只包含应用加载的用户态驱动和构建信息，无需修改 APK 或系统驱动。
+- 从 axfl3-007 升级到 axfl3-008。两版都使用 KGSL 线程提交，为小批量提交预留 8 个命令条目。在 Peanuts Native 中由应用管理 GPU 频率请求。
+- 修复推送描述符扩容失败后布局与容量不一致的问题。常规重置时，每个绑定点最多保留 4 KiB 的主机缓冲区，显式释放时归还。
+- 提交失败时，根据内核接收状态处理自动调优批次、动态渲染命令缓冲和追踪资源。修正 D32 单平面快速清零的条件判断。
+- Pro 提前排除不符合条件的绘制，保留原有 2×1 VRS 阈值。其他应用中，Pro 可能请求更高的 GPU 性能档，增加耗电和发热。
 
-### 三版共有的优化
+## 安装与回退
+
+1. 单版 ZIP 可直接导入。下载 Collection 合集后，先解压最外层一次，再选择一个驱动 ZIP。GitHub 自动生成的 Source code 压缩包不含驱动。
+2. 在 Peanuts Native 的驱动管理器中导入并选中上表的完整名称，完全退出后重启。首次使用请等待缓存预热，在启动日志的 `[vk] driver` 行核对标识。
+3. v1.1 与 v1.0 使用不同的安装名称，可以共存。若出现闪烁、模糊或持续发热，切回标准版或之前使用的驱动并重启。
+
+本次提供标准版和 Pro。需要旧版 ProMax 时，可从 [v1.0 发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.0) 下载。
+
+## 针对 Adreno 722 的优化
+
+两个版本都针对 Adreno 722 调整了着色器编译、片上存储分配和渲染命令。驱动根据芯片、附件格式和绘制状态选择优化路径，无需游戏 ID 白名单。安装包只包含应用加载的用户态驱动和构建信息，无需修改 APK 或系统驱动。
+
+### 两版共有的优化
 
 | 模块 | 具体改动 | 优化目标 |
 | --- | --- | --- |
@@ -28,44 +42,35 @@
 | HDR 与深度测试 | 对 `B10G11R11_UFLOAT_PACK32` 颜色和 `D24_UNORM_S8_UINT` 深度模板组合，在只读路径上核对绑定和 10 个状态字。完全相同时复用深度状态，仍执行深度测试。 | 避免重复写入深度与分层深度测试（LRZ）状态。 |
 | 遮挡查询 | 在符合条件的 SYSMEM 渲染中，最多将 4 个不同查询槽的结果集中到渲染结束时处理。保留采样事件和结果可用性检查。 | 减少逐条处理查询结果时的重复等待。 |
 
-### Pro 增加了什么
+### Pro 的图像质量与性能
 
 **Pro 保持输出分辨率，在部分绘制上降低片段着色频率。** 采用 2×1 可变着色率（VRS）时，横向相邻的两个像素可以共用一次片段着色结果。每次符合条件的绘制结束后，驱动立即恢复原着色率。
 
 - 只考虑单实例的直接绘制和直接索引绘制。渲染区域须覆盖整个帧缓冲，尺寸至少为 1280×720，使用单采样并开启深度测试。还会检查几何规模、着色器指令数和纹理采样数。
-- 应用已启用片段着色率功能、着色器可能丢弃片段或写入存储缓冲区、使用逐样本着色等情况会跳过。无后缀版始终沿用应用的着色率。
-- 如果细草、发丝或人物轮廓在移动中变糊，优先试用无后缀版。Pro 和 ProMax 都没有启用 2×2 着色。
+- 应用已启用片段着色率功能、着色器可能丢弃片段或写入存储缓冲区、使用逐样本着色等情况会跳过。标准版始终沿用应用的着色率。
+- 如果细草、发丝或人物轮廓在移动中变糊，优先试用标准版。Pro 没有启用 2×2 着色。
 
-### ProMax 在 Pro 上增加了什么
+## 可选设置
 
-ProMax 沿用 Pro 的画质策略，另外调整三处运行行为。
+一般使用默认设置即可。排查时每次只更改一项，完全退出应用后重启。删除变量即可恢复默认。
 
-1. **优先采用 SYSMEM**，直接向系统内存渲染，减少带宽探测。保留片段密度图等需要 GMEM 的例外。依靠片上存储节省带宽的场景可能更慢。
-2. **在 KGSL 提交对象内预留 8 个命令条目**，小批量提交可少分配一次内存。超过 8 项时动态扩容，保留原命令顺序和同步关系。
-3. **创建图形队列时请求最高性能档**（`PWR_MAX`），只针对当前 KGSL 上下文。内核拒绝时使用常规调度。驱动不超频、不关闭系统温控，也不额外发送保活命令。应用本身已请求最高档时，新增请求可能没有明显收益。
+| 环境变量 | 用途 |
+| --- | --- |
+| `TU_G21_VRS=0` | 在 Pro 上关闭本项目的 2×1 VRS。 |
+| `TU_G21_BOOST=0` | 关闭驱动新增的性能档请求，应用自身的请求仍可能生效。 |
+| `TU_G21_COMPAT=1` | 关闭部分自定义优化，保留提交错误修复、IR3 与分块策略。 |
+| `TU_G212_KEEP=0` | 重置命令缓冲区时释放描述符主机存储。 |
+| `TU_G212_REUSE=1` | 实验性复用内容相同的小型描述符上传，默认关闭。仅在同一主命令缓冲区内对不超过 256 字节且不可改写的上传生效。 |
+| `TU_G212_STATS=1` | 在系统日志中输出录制统计，默认关闭。诊断输出可能影响性能测试。 |
 
-## 安装
+## 验证范围
 
-1. 单版 ZIP 可直接导入。下载 Collection 合集后，只解压最外层一次。GitHub 自动生成的 Source code 压缩包不含驱动。
-2. 在 Peanuts Native 的驱动管理器中导入所选 ZIP，选择对应名称，完全退出并重启应用。首次启动请等待缓存预热。
-3. 如果出现闪烁、画面模糊或持续发热，可切回无后缀的 Turnip Gale 722 或之前使用的驱动并重启应用。
+标准版和 Pro 分别沿用 G21.2 与 G21.2X 的驱动库。仅更新安装包名称和描述，保留原构建号、驱动库和构建清单。两个安装包均通过 Peanuts DriverZip 的 JVM 导入与共存测试。
 
-## 实测与验证范围
-
-本次发布沿用 G20、G20X、G20XT 的驱动库，仅更新安装包名称和描述。三版均通过 Peanuts DriverZip 的 JVM 导入及共存测试，改名后的安装包尚未单独上机复测。
-
-在《勇者斗恶龙 VII Reimagined》、Peanuts Native 0.2.1、1×、关闭插帧的短测中，每版各取两个热状态为 0、每帧至少 1,400 次绘制的 5 秒窗口。以下是各版两个窗口的均值。
-
-| 版本 | 绘制次数/帧 | 平均 FPS | GPU 忙碌时间 P50 均值 | 驱动提交耗时/帧 |
-| --- | ---: | ---: | ---: | ---: |
-| Gale 722 | 1,430.0 | 26.90 | 26.00 ms | 0.90 ms |
-| Gale 722 Pro | 1,430.5 | 27.85 | 24.80 ms | 0.90 ms |
-| Gale 722 ProMax | 1,424.5 | 28.05 | 24.65 ms | 0.85 ms |
-
-每版只运行一次，场景未逐帧对齐。三个版本在这些窗口的 GPU 频率采样均为 1150 MHz。ProMax 比 Pro 高 0.20 FPS，尚不能确认这点差异来自调频或其他单项改动。本次没有测试未修改的上游驱动，表格仅用于比较 Gale 系列内部的三个版本。
+Pro 对应的 G21.2X 在 Adreno 722 上进行过《勇者斗恶龙 VII Reimagined》短测。不同轮次的负载与温控条件不同，尚未确认稳定的帧率提升。标准版及更名后的两个安装包尚未单独进行真机复测。
 
 ## 构建与署名
 
-驱动基于 [ARMSX2 Turnip axfl3-007](https://github.com/bmdhacks/armsx2-turnip/tree/e7de771b6ae3b40c1c3888e7c7de569d2a6f83a7)。感谢 Mesa 和 ARMSX2 贡献者。安装包内的 MANIFEST.json 列出了构建参数、提交和补丁摘要。
+本项目为非官方定制版本。感谢 Mesa 和 ARMSX2 贡献者。基于 [ARMSX2 Turnip axfl3-008](https://github.com/bmdhacks/armsx2-turnip/tree/2e59f82ed0627fe86896f048fa843cb574010075) 构建。单版 ZIP 内的 `MANIFEST.json` 包含构建参数、源提交和补丁摘要。
 
-[发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.0) · [校验文件](SHA256SUMS.txt) · [许可声明](MIT-Notice.txt) · [Mesa 许可说明](mesa-license.rst)
+[发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.1) · [校验文件](SHA256SUMS.txt) · [许可声明](MIT-Notice.txt) · [Mesa 许可说明](mesa-license.rst)
