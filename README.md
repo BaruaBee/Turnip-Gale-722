@@ -1,30 +1,28 @@
-# Turnip Gale 722 · v1.1
+# Turnip Gale 722 · v1.2
 
 **Adreno 722 · Android ARM64 · API 29+ · KGSL**
 
-Gale 722 v1.1 基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-008，供支持自定义 Vulkan 驱动的 Android 应用使用。安装时无需更改系统文件。
+首次安装建议使用标准版。两版均基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-011，适用于支持导入自定义 Vulkan 驱动的 Android 应用，无需替换系统文件。
 
-[下载双版合集](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1-Collection.zip) · [SHA-256 校验值](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/SHA256SUMS.txt)
+| 安装包 | 着色率与功耗 | 启动日志标识 |
+|---|---|---|
+| [Turnip Gale 722 v1.2](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2.zip) | 标准版沿用应用着色率，优先保留细节 | `git-gale15` |
+| [Turnip Gale 722 Pro v1.2](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2-Pro.zip) | 部分绘制使用 2×1 VRS，细线和发丝可能变软。部分应用下耗电和发热可能增加 | `git-gale15p` |
 
-| 版本 | 适用场景 | 启动日志标识 |
-| --- | --- | --- |
-| [Turnip Gale 722 v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1.zip) | 标准版，沿用应用指定的着色率。重视画面细节或首次安装时建议选这一版。 | `git-ax08-g212` |
-| [Turnip Gale 722 Pro v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.1/Turnip-Gale-722-v1.1-Pro.zip) | 仅在符合条件的绘制上启用 2×1 可变着色率。部分场景可减少片段着色工作，细线和发丝可能变软。 | `git-ax08-g212x` |
+[双版合集](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2-Collection.zip) · [SHA-256](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/SHA256SUMS.txt) · [回退到 v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.1)
 
-## v1.1 更新
+## v1.2 更新
 
-- 从 axfl3-007 升级到 axfl3-008。两版都使用 KGSL 线程提交，为小批量提交预留 8 个命令条目。在 Peanuts Native 中由应用管理 GPU 频率请求。
-- 修复推送描述符扩容失败后布局与容量不一致的问题。常规重置时，每个绑定点最多保留 4 KiB 的主机缓冲区，显式释放时归还。
-- 提交失败时，根据内核接收状态处理自动调优批次、动态渲染命令缓冲和追踪资源。修正 D32 单平面快速清零的条件判断。
-- Pro 提前排除不符合条件的绘制，保留原有 2×1 VRS 阈值。其他应用中，Pro 可能请求更高的 GPU 性能档，增加耗电和发热。
+- **队列同步**。升级至 axfl3-011，按队列跟踪自动调优和动态命令缓冲的完成状态。改进空提交等待传递、信号文件描述符分配失败处理和提交失败后的资源回收。
+- **渲染与查询**。移植 Gen1 着色率附件布局、子通道屏障和输入附件深度优化的适用条件，调整跨渲染通道的遮挡查询计数。通道内查询默认仍用 4 槽。
+- **着色器与资源**。更新 IR3 纹理寄存器别名、调度依赖和寄存器合并逻辑，改进静态描述符绑定与共享压缩图像识别。
+- **可选实验**。新增 8 槽查询、描述符快速绑定和提交对象复用。Pro 增加片段着色器分类缓存与更严格的画质保护。这些选项默认关闭。
 
-## 安装与回退
+## 安装和回退
 
-1. 单版 ZIP 可直接导入。下载 Collection 合集后，先解压最外层一次，再选择一个驱动 ZIP。GitHub 自动生成的 Source code 压缩包不含驱动。
-2. 在 Peanuts Native 的驱动管理器中导入并选中上表的完整名称，完全退出后重启。首次使用请等待缓存预热，在启动日志的 `[vk] driver` 行核对标识。
-3. v1.1 与 v1.0 使用不同的安装名称，可以共存。若出现闪烁、模糊或持续发热，切回标准版或之前使用的驱动并重启。
-
-本次提供标准版和 Pro。需要旧版 ProMax 时，可从 [v1.0 发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.0) 下载。
+1. 单版 ZIP 直接导入。下载 Collection 时仅解压外层一次，再导入其中一个 ZIP。GitHub 自带的 Source code 压缩包无法作为驱动安装。
+2. 在 Peanuts Native 中选中 v1.2，完全退出应用再启动。查看 `[vk] driver` 行核对上表标识。公开版本号为 v1.2，内部构建标识保留为 gale15 和 gale15p。
+3. v1.1 和 v1.2 可分别保留。遇到闪烁、画面缺失、持续发热或崩溃时，可切回标准版或上一版并重启。反馈时请附设备型号、Android 版本、应用版本、驱动标识和复现步骤。
 
 ## 针对 Adreno 722 的优化
 
@@ -62,15 +60,28 @@ Gale 722 v1.1 基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-008，供支持�
 | `TU_G212_KEEP=0` | 重置命令缓冲区时释放描述符主机存储。 |
 | `TU_G212_REUSE=1` | 实验性复用内容相同的小型描述符上传，默认关闭。仅在同一主命令缓冲区内对不超过 256 字节且不可改写的上传生效。 |
 | `TU_G212_STATS=1` | 在系统日志中输出录制统计，默认关闭。诊断输出可能影响性能测试。 |
+| `TU_GALE_OQ_SLOTS=8` | 试用 8 槽遮挡查询。默认 4 槽，`TU_G21_QUERY=0` 可关闭 Gale 批处理。 |
+| `TU_G14_ALT=0` | 关闭额外片段着色器候选，保留基本块调度。变更后需重新预热。 |
+| `TU_G14_BIND=1` | 对无动态偏移的 set 0 推送尝试快速绑定。 |
+| `TU_GALE_SUBMIT_REUSE=1` | 每个合格的图形队列最多复用一个已清理的主机提交对象。 |
+| `TU_GALE_VRS_FAST=1` | Pro 在同一次命令录制中缓存片段着色器分类。 |
+| `TU_GALE_VRS_QUALITY=1` | Pro 跳过小规模、无深度写入或有潜在遮挡查询的绘制。 |
+| `TU_G14_STATS=1` | 输出编译、缓存与描述符诊断。计时前关闭日志。 |
+
+两版采用上游的 PGO 数据。标准版全量编译记录了 67 条控制流哈希不匹配警告，相关函数的部分样本计数被丢弃。实际性能影响尚未测定。
 
 ## 验证范围
 
-标准版和 Pro 分别沿用 G21.2 与 G21.2X 的驱动库。仅更新安装包名称和描述，保留原构建号、驱动库和构建清单。两个安装包均通过 Peanuts DriverZip 的 JVM 导入与共存测试。
+两版均通过 Android ARM64 包检查、16 KiB 装载段对齐检查和 Peanuts DriverZip 的 JVM 导入与共存测试。主机测试覆盖队列故障注入、查询结果发布、描述符回放和 VRS 分类。**尚未完成 Adreno 722 真机验证**，帧率、发热、长时间稳定性和具体游戏的画面改善仍需实测。
 
-Pro 对应的 G21.2X 在 Adreno 722 上进行过《勇者斗恶龙 VII Reimagined》短测。不同轮次的负载与温控条件不同，尚未确认稳定的帧率提升。标准版及更名后的两个安装包尚未单独进行真机复测。
+## 提交者
 
-## 构建与署名
+[BaruaBee](https://github.com/BaruaBee)
 
-本项目为非官方定制版本。感谢 Mesa 和 ARMSX2 贡献者。基于 [ARMSX2 Turnip axfl3-008](https://github.com/bmdhacks/armsx2-turnip/tree/2e59f82ed0627fe86896f048fa843cb574010075) 构建。单版 ZIP 内的 `MANIFEST.json` 包含构建参数、源提交和补丁摘要。
+## 来源与许可
 
-[发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.1) · [校验文件](SHA256SUMS.txt) · [许可声明](MIT-Notice.txt) · [Mesa 许可说明](mesa-license.rst)
+Gale 722 为非官方定制驱动。感谢 Mesa 和 ARMSX2 项目。构建基于 [ARMSX2 Turnip axfl3-011](https://github.com/bmdhacks/armsx2-turnip/tree/ffd4838348fe31d62bbd636e155c745be14de54d)。驱动 ZIP 中的 `MANIFEST.json` 保留原始构建参数、源码提交、补丁摘要和驱动库 SHA-256。
+
+[许可声明](https://github.com/BaruaBee/Turnip-Gale-722/blob/v1.2/MIT-Notice.txt) · [Mesa 许可说明](https://github.com/BaruaBee/Turnip-Gale-722/blob/v1.2/mesa-license.rst)
+
+[v1.2 发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.2) · [单版校验值](SHA256SUMS.txt) · [v1.0 历史版本](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.0)
