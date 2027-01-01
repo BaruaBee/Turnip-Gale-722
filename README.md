@@ -1,87 +1,27 @@
-# Turnip Gale 722 · v1.2
+# Turnip Gale 722 Pro · v1.3
 
 **Adreno 722 · Android ARM64 · API 29+ · KGSL**
 
-首次安装建议使用标准版。两版均基于 Mesa Turnip 27.0.0-devel 和 ARMSX2 axfl3-011，适用于支持导入自定义 Vulkan 驱动的 Android 应用，无需替换系统文件。
+[下载 Pro v1.3](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.3/Turnip-Gale-722-v1.3-Pro.zip) · [校验值](SHA256SUMS.txt) · [普通版 v1.2](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2.zip) · [旧版与回退](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.2)
 
-| 安装包 | 着色率与功耗 | 启动日志标识 |
-|---|---|---|
-| [Turnip Gale 722 v1.2](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2.zip) | 标准版沿用应用着色率，优先保留细节 | `git-gale15` |
-| [Turnip Gale 722 Pro v1.2](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2-Pro.zip) | 部分绘制使用 2×1 VRS，细线和发丝可能变软。部分应用下耗电和发热可能增加 | `git-gale15p` |
+本次仅更新 Pro。画面覆盖范围变化后，驱动会更快重新比较分块与直写耗时。重复绘制减少了状态检查，管线缓存命中时减少了临时内存分配。自动 VRS 和 Push 快照复用默认关闭。
 
-[双版合集](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/Turnip-Gale-722-v1.2-Collection.zip) · [SHA-256](https://github.com/BaruaBee/Turnip-Gale-722/releases/download/v1.2/SHA256SUMS.txt) · [回退到 v1.1](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.1)
+## 掌机实测
 
-## v1.2 更新
+![1080p GPU P99 耗时对比。持续满载降低 8.42%，覆盖范围切换降低 8.91%，恢复全屏后前 120 轮降低 15.14%。](docs/pro-v1.3-p99.png)
 
-- **队列同步**。升级至 axfl3-011，按队列跟踪自动调优和动态命令缓冲的完成状态。改进空提交等待传递、信号文件描述符分配失败处理和提交失败后的资源回收。
-- **渲染与查询**。移植 Gen1 着色率附件布局、子通道屏障和输入附件深度优化的适用条件，调整跨渲染通道的遮挡查询计数。通道内查询默认仍用 4 槽。
-- **着色器与资源**。更新 IR3 纹理寄存器别名、调度依赖和寄存器合并逻辑，改进静态描述符绑定与共享压缩图像识别。
-- **可选实验**。新增 8 槽查询、描述符快速绑定和提交对象复用。Pro 增加片段着色器分类缓存与更严格的画质保护。这些选项默认关闭。
+Retroid Pocket Duo Lite Plus，Vulkan 离屏测试。对照为上一掌机版 `g722p2v`。柱长取各次 P99 的中位数，降幅按新旧配对计算后取中位数。
 
-## 安装和回退
+60 秒满载吞吐提高 **2.15%**，峰温均值从 61.3°C 升至 61.9°C。720p 密集绘制短测 P99 上升 18.0%，加长复测上升 0.28%。实际游戏帧率和功耗因负载而异。
 
-1. 单版 ZIP 直接导入。下载 Collection 时仅解压外层一次，再导入其中一个 ZIP。GitHub 自带的 Source code 压缩包无法作为驱动安装。
-2. 在 Peanuts Native 中选中 v1.2，完全退出应用再启动。查看 `[vk] driver` 行核对上表标识。公开版本号为 v1.2，内部构建标识保留为 gale15 和 gale15p。
-3. v1.1 和 v1.2 可分别保留。遇到闪烁、画面缺失、持续发热或崩溃时，可切回标准版或上一版并重启。反馈时请附设备型号、Android 版本、应用版本、驱动标识和复现步骤。
+## 安装
 
-## 针对 Adreno 722 的优化
+在 Peanuts Native 中打开 **Graphics → GPU driver → Pick a zip file**，直接选择下载的驱动 ZIP。下次启动游戏时生效。若某款游戏单独指定了驱动，请检查该游戏的设置。启动日志标识为 `git-g722p2x`。
 
-两个版本都针对 Adreno 722 调整了着色器编译、片上存储分配和渲染命令。驱动根据芯片、附件格式和绘制状态选择优化路径，无需游戏 ID 白名单。安装包只包含应用加载的用户态驱动和构建信息，无需修改 APK 或系统驱动。
-
-### 两版共有的优化
-
-| 模块 | 具体改动 | 优化目标 |
-| --- | --- | --- |
-| 片段着色器编译（IR3） | 对预计等待较多的片段着色器，额外尝试一种指令调度和寄存器分配方案。比较依赖等待、寄存器占用、溢出和代码大小，收益不足时保留原方案。 | 用额外的编译工作换取更少的 GPU 指令等待。 |
-| 片上存储分块（GMEM） | 以 64×32 像素为对齐单位计算分块，重新分配颜色、深度等附件的片上空间。只有能多容纳至少一个完整单元时才调整。若新布局失去硬件分箱能力而原布局支持，则沿用原布局。 | 简化分块计算，尽量用更少的分块完成一帧。 |
-| 直接渲染（SYSMEM） | 在符合条件的单采样动态渲染结束时，检查是否真的有附件需要解析。全部未使用时，跳过空的解析准备命令。 | 减少没有实际图像操作的 GPU 命令。 |
-| 压缩图像清零（UBWC） | 对满足尺寸和对齐要求的单层、单采样 RGBA8/BGRA8 UNORM 或 D32 浮点附件，整幅清零时可只清压缩标记。局部清除和非零清除不走这条路径。 | 减少整幅清零时的显存写入。 |
-| 颜色混合 | 识别全通道写入、结果等价于直接覆盖的线性 UNORM8 混合，例如源颜色乘 1、目标颜色乘 0。满足条件时直接写入源颜色。 | 避免读取旧颜色和执行多余的混合运算。 |
-| HDR 与深度测试 | 对 `B10G11R11_UFLOAT_PACK32` 颜色和 `D24_UNORM_S8_UINT` 深度模板组合，在只读路径上核对绑定和 10 个状态字。完全相同时复用深度状态，仍执行深度测试。 | 避免重复写入深度与分层深度测试（LRZ）状态。 |
-| 遮挡查询 | 在符合条件的 SYSMEM 渲染中，最多将 4 个不同查询槽的结果集中到渲染结束时处理。保留采样事件和结果可用性检查。 | 减少逐条处理查询结果时的重复等待。 |
-
-### Pro 的图像质量与性能
-
-**Pro 保持输出分辨率，在部分绘制上降低片段着色频率。** 采用 2×1 可变着色率（VRS）时，横向相邻的两个像素可以共用一次片段着色结果。每次符合条件的绘制结束后，驱动立即恢复原着色率。
-
-- 只考虑单实例的直接绘制和直接索引绘制。渲染区域须覆盖整个帧缓冲，尺寸至少为 1280×720，使用单采样并开启深度测试。还会检查几何规模、着色器指令数和纹理采样数。
-- 应用已启用片段着色率功能、着色器可能丢弃片段或写入存储缓冲区、使用逐样本着色等情况会跳过。标准版始终沿用应用的着色率。
-- 如果细草、发丝或人物轮廓在移动中变糊，优先试用标准版。Pro 没有启用 2×2 着色。
-
-## 可选设置
-
-一般使用默认设置即可。排查时每次只更改一项，完全退出应用后重启。删除变量即可恢复默认。
-
-| 环境变量 | 用途 |
-| --- | --- |
-| `TU_G21_VRS=0` | 在 Pro 上关闭本项目的 2×1 VRS。 |
-| `TU_G21_BOOST=0` | 关闭驱动新增的性能档请求，应用自身的请求仍可能生效。 |
-| `TU_G21_COMPAT=1` | 关闭部分自定义优化，保留提交错误修复、IR3 与分块策略。 |
-| `TU_G212_KEEP=0` | 重置命令缓冲区时释放描述符主机存储。 |
-| `TU_G212_REUSE=1` | 实验性复用内容相同的小型描述符上传，默认关闭。仅在同一主命令缓冲区内对不超过 256 字节且不可改写的上传生效。 |
-| `TU_G212_STATS=1` | 在系统日志中输出录制统计，默认关闭。诊断输出可能影响性能测试。 |
-| `TU_GALE_OQ_SLOTS=8` | 试用 8 槽遮挡查询。默认 4 槽，`TU_G21_QUERY=0` 可关闭 Gale 批处理。 |
-| `TU_G14_ALT=0` | 关闭额外片段着色器候选，保留基本块调度。变更后需重新预热。 |
-| `TU_G14_BIND=1` | 对无动态偏移的 set 0 推送尝试快速绑定。 |
-| `TU_GALE_SUBMIT_REUSE=1` | 每个合格的图形队列最多复用一个已清理的主机提交对象。 |
-| `TU_GALE_VRS_FAST=1` | Pro 在同一次命令录制中缓存片段着色器分类。 |
-| `TU_GALE_VRS_QUALITY=1` | Pro 跳过小规模、无深度写入或有潜在遮挡查询的绘制。 |
-| `TU_G14_STATS=1` | 输出编译、缓存与描述符诊断。计时前关闭日志。 |
-
-两版采用上游的 PGO 数据。标准版全量编译记录了 67 条控制流哈希不匹配警告，相关函数的部分样本计数被丢弃。实际性能影响尚未测定。
-
-## 验证范围
-
-两版均通过 Android ARM64 包检查、16 KiB 装载段对齐检查和 Peanuts DriverZip 的 JVM 导入与共存测试。主机测试覆盖队列故障注入、查询结果发布、描述符回放和 VRS 分类。**尚未完成 Adreno 722 真机验证**，帧率、发热、长时间稳定性和具体游戏的画面改善仍需实测。
-
-## 提交者
-
-[BaruaBee](https://github.com/BaruaBee)
+[发布说明](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.3) · [v1.2 安装与选项](https://github.com/BaruaBee/Turnip-Gale-722/blob/v1.2/README.md)
 
 ## 来源与许可
 
-Gale 722 为非官方定制驱动。感谢 Mesa 和 ARMSX2 项目。构建基于 [ARMSX2 Turnip axfl3-011](https://github.com/bmdhacks/armsx2-turnip/tree/ffd4838348fe31d62bbd636e155c745be14de54d)。驱动 ZIP 中的 `MANIFEST.json` 保留原始构建参数、源码提交、补丁摘要和驱动库 SHA-256。
+由 [BaruaBee](https://github.com/BaruaBee) 维护的非官方定制驱动，基于 Mesa Turnip 27.0.0-devel 与 [ARMSX2 Turnip axfl3-012](https://github.com/bmdhacks/armsx2-turnip/tree/cc5337883e406771e0172ff32e2df22fdc926bf8)。构建信息见安装包中的 `MANIFEST.json`。
 
-[许可声明](https://github.com/BaruaBee/Turnip-Gale-722/blob/v1.2/MIT-Notice.txt) · [Mesa 许可说明](https://github.com/BaruaBee/Turnip-Gale-722/blob/v1.2/mesa-license.rst)
-
-[v1.2 发布页](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.2) · [单版校验值](SHA256SUMS.txt) · [v1.0 历史版本](https://github.com/BaruaBee/Turnip-Gale-722/releases/tag/v1.0)
+[许可声明](MIT-Notice.txt) · [Mesa 许可说明](mesa-license.rst)
